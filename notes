@@ -1,0 +1,10 @@
+datatable shadcn
+npm install lucide-react
+npm install class-variance-authority
+npm install clsx
+npm install tailwind-merge
+npm install @radix-ui/react-dropdown-menu
+npm install @radix-ui/react-select
+npm install @radix-ui/react-separator
+
+npm install @radix-ui/react-popover @radix-ui/react-slot @tanstack/react-table
