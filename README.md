@@ -54,6 +54,13 @@ In order to ensure that the Laravel community is welcoming to all, please review
 
 If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
 
-## License
+## Preview
+<img width="1365" height="722" alt="image" src="https://github.com/user-attachments/assets/348e00<img width="1365" height="718" alt="Screenshot 2026-02-27 152024" src="https://github.com/user-attachments/assets/ad99bc86-c6de-455b-a07a-07b170216a02" />
+63-a2ab-4126-859c-9a3175716042" />
+<img width="1365" height="679" alt="image" src="https://github.com/user-attachments/assets/7662442e-61ca-481e-87e0-a48a7df1f5b4" />
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+<img width="1365" height="722" alt="Screenshot 2026-02-26 123128" src="https://github.com/user-attachments/assets/7eb27ed1-dffa-4d13-8962-7030cafb3842" />
+<img width="1365" height="721" alt="Screenshot 2026-02-26 123053" src="https://github.com/user-attachments/assets/a2fea539-dca5-4336-b21b-d4741182a105" />
+
+
+
