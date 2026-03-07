@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Spatie\Permission\Models\Role;
@@ -188,6 +189,17 @@ class RoleController extends Controller
     {
         $role = Role::with('permissions')->findOrFail($id);
 
+        // Ambil semua users untuk keperluan assign
+        $users = User::with('roles')->get()->map(function ($user) {
+            return [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'avatar' => $user->avatar,
+                'roles' => $user->roles->pluck('name')->toArray(),
+            ];
+        });
+
         return Inertia::render('Roles/Permissions', [
             'role' => [
                 'id' => $role->id,
@@ -195,7 +207,37 @@ class RoleController extends Controller
                 'guard_name' => $role->guard_name,
             ],
             'rolePermissions' => $role->permissions->pluck('name'),
-            'groupedPermissions' => $this->getGroupedPermissions()
+            'groupedPermissions' => $this->getGroupedPermissions(),
+            'users' => $users // Kirim data users ke view
         ]);
     }
+
+    // Tambahkan method ini
+    public function assignUsers(Request $request, $id)
+    {
+        $role = Role::findOrFail($id);
+
+        $request->validate([
+            'users' => 'required|array',
+            'users.*' => 'exists:users,id'
+        ]);
+
+        $assignedCount = 0;
+        foreach ($request->users as $userId) {
+            $user = User::find($userId);
+
+            // Cek apakah user sudah punya role ini
+            if (!$user->hasRole($role->name)) {
+                $user->assignRole($role->name);
+                $assignedCount++;
+            }
+        }
+
+        return redirect()->back()->with(
+            'success',
+            "{$assignedCount} user(s) assigned to role '{$role->name}' successfully"
+        );
+    }
+
+
 }

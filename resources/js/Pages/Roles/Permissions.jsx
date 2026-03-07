@@ -11,18 +11,51 @@ import {
     ChevronRight,
     Lock,
     Globe,
-    Users
+    Users,
+    UserPlus,
+    UserCheck,
+    Mail,
+    Calendar
 } from 'lucide-react';
 import Sidebar from "@/Components/Sidebar";
 import { Button } from "@/Components/ui/button";
 import { Badge } from "@/Components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/Components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/Components/ui/select";
+import { Avatar, AvatarFallback, AvatarImage } from "@/Components/ui/avatar";
 
-export default function Permissions({ role, rolePermissions, groupedPermissions }) {
+export default function Permissions({
+    role,
+    rolePermissions,
+    groupedPermissions,
+    users // Tambahkan props users
+}) {
     const [selectedPermissions, setSelectedPermissions] = useState([]);
     const [isSaving, setIsSaving] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [expandedModules, setExpandedModules] = useState({});
     const [selectAllModules, setSelectAllModules] = useState(false);
+
+    // State untuk assign user
+    const [showAssignModal, setShowAssignModal] = useState(false);
+    const [selectedUsers, setSelectedUsers] = useState([]);
+    const [userSearchTerm, setUserSearchTerm] = useState('');
+    const [isAssigning, setIsAssigning] = useState(false);
+    const [assignSuccess, setAssignSuccess] = useState(false);
 
     // Initialize selected permissions from props
     useEffect(() => {
@@ -47,6 +80,15 @@ export default function Permissions({ role, rolePermissions, groupedPermissions 
         if (!searchTerm) return permissions;
         return permissions.filter(perm =>
             perm.name.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+    };
+
+    // Filter users based on search
+    const filterUsers = (users) => {
+        if (!userSearchTerm) return users;
+        return users.filter(user =>
+            user.name.toLowerCase().includes(userSearchTerm.toLowerCase()) ||
+            user.email.toLowerCase().includes(userSearchTerm.toLowerCase())
         );
     };
 
@@ -111,6 +153,47 @@ export default function Permissions({ role, rolePermissions, groupedPermissions 
         });
     };
 
+    // Handle assign users to role
+    const handleAssignUsers = () => {
+        if (selectedUsers.length === 0) return;
+
+        setIsAssigning(true);
+        setAssignSuccess(false);
+
+        router.post(route('roles.assign-users', role.id), {
+            users: selectedUsers
+        }, {
+            onSuccess: () => {
+                setIsAssigning(false);
+                setAssignSuccess(true);
+                setSelectedUsers([]);
+                setTimeout(() => {
+                    setShowAssignModal(false);
+                    setAssignSuccess(false);
+                }, 1500);
+            },
+            onError: () => {
+                setIsAssigning(false);
+            }
+        });
+    };
+
+    const toggleUserSelection = (userId) => {
+        setSelectedUsers(prev =>
+            prev.includes(userId)
+                ? prev.filter(id => id !== userId)
+                : [...prev, userId]
+        );
+    };
+
+    const selectAllUsers = () => {
+        if (selectedUsers.length === filterUsers(users).length) {
+            setSelectedUsers([]);
+        } else {
+            setSelectedUsers(filterUsers(users).map(u => u.id));
+        }
+    };
+
     const toggleModule = (module) => {
         setExpandedModules(prev => ({
             ...prev,
@@ -128,6 +211,16 @@ export default function Permissions({ role, rolePermissions, groupedPermissions 
 
     const collapseAll = () => {
         setExpandedModules({});
+    };
+
+    // Get user initials for avatar
+    const getUserInitials = (name) => {
+        return name
+            .split(' ')
+            .map(word => word[0])
+            .join('')
+            .toUpperCase()
+            .slice(0, 2);
     };
 
     return (
@@ -155,19 +248,135 @@ export default function Permissions({ role, rolePermissions, groupedPermissions 
                                 </Badge>
                             </div>
                             <p className="text-sm text-gray-600 mt-1">
-                                Manage permissions for this role
+                                Manage permissions and assign users to this role
                             </p>
                         </div>
                     </div>
 
-                    <Button
-                        onClick={handleSubmit}
-                        disabled={isSaving}
-                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center disabled:opacity-50"
-                    >
-                        <Save className="w-4 h-4 mr-2" />
-                        {isSaving ? 'Saving...' : 'Save Changes'}
-                    </Button>
+                    <div className="flex gap-2">
+                        {/* Assign Users Button */}
+                        <Dialog open={showAssignModal} onOpenChange={setShowAssignModal}>
+                            <DialogTrigger asChild>
+                                <Button
+                                    variant="outline"
+                                    className="border-green-500 text-green-600 hover:bg-green-50"
+                                >
+                                    <UserPlus className="w-4 h-4 mr-2" />
+                                    Assign to Users
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="sm:max-w-[600px]">
+                                <DialogHeader>
+                                    <DialogTitle className="flex items-center gap-2">
+                                        <UserPlus className="w-5 h-5 text-green-600" />
+                                        Assign Role: {role.name}
+                                    </DialogTitle>
+                                    <DialogDescription>
+                                        Select users to assign this role. Selected users will receive all permissions of this role.
+                                    </DialogDescription>
+                                </DialogHeader>
+
+                                {/* User Search */}
+                                <div className="relative my-4">
+                                    <Search className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
+                                    <input
+                                        type="text"
+                                        placeholder="Search users by name or email..."
+                                        value={userSearchTerm}
+                                        onChange={(e) => setUserSearchTerm(e.target.value)}
+                                        className="w-full pl-10 pr-4 py-2 border rounded-lg"
+                                    />
+                                </div>
+
+                                {/* User List */}
+                                <div className="max-h-[300px] overflow-y-auto border rounded-lg">
+                                    <div className="p-2 bg-gray-50 border-b flex justify-between items-center">
+                                        <span className="text-sm font-medium">
+                                            {filterUsers(users).length} users found
+                                        </span>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={selectAllUsers}
+                                            className="text-xs"
+                                        >
+                                            {selectedUsers.length === filterUsers(users).length
+                                                ? 'Deselect All'
+                                                : 'Select All'}
+                                        </Button>
+                                    </div>
+                                    {filterUsers(users).map(user => (
+                                        <label
+                                            key={user.id}
+                                            className={`flex items-center p-3 border-b last:border-b-0 cursor-pointer hover:bg-gray-50 ${
+                                                selectedUsers.includes(user.id) ? 'bg-green-50' : ''
+                                            }`}
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                checked={selectedUsers.includes(user.id)}
+                                                onChange={() => toggleUserSelection(user.id)}
+                                                className="mr-3 rounded text-green-600"
+                                            />
+                                            <Avatar className="h-8 w-8 mr-3">
+                                                <AvatarImage src={user.avatar} />
+                                                <AvatarFallback className="bg-green-100 text-green-700">
+                                                    {getUserInitials(user.name)}
+                                                </AvatarFallback>
+                                            </Avatar>
+                                            <div className="flex-1">
+                                                <p className="text-sm font-medium">{user.name}</p>
+                                                <p className="text-xs text-gray-500">{user.email}</p>
+                                            </div>
+                                            {user.roles?.includes(role.name) && (
+                                                <Badge variant="secondary" className="ml-2">
+                                                    Already assigned
+                                                </Badge>
+                                            )}
+                                        </label>
+                                    ))}
+                                </div>
+
+                                <DialogFooter className="mt-4">
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => setShowAssignModal(false)}
+                                    >
+                                        Cancel
+                                    </Button>
+                                    <Button
+                                        onClick={handleAssignUsers}
+                                        disabled={selectedUsers.length === 0 || isAssigning}
+                                        className="bg-green-600 hover:bg-green-700"
+                                    >
+                                        {isAssigning ? (
+                                            'Assigning...'
+                                        ) : assignSuccess ? (
+                                            <>
+                                                <Check className="w-4 h-4 mr-2" />
+                                                Assigned!
+                                            </>
+                                        ) : (
+                                            <>
+                                                <UserCheck className="w-4 h-4 mr-2" />
+                                                Assign to {selectedUsers.length} User{selectedUsers.length !== 1 ? 's' : ''}
+                                            </>
+                                        )}
+                                    </Button>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
+
+                        {/* Save Permissions Button */}
+                        <Button
+                            onClick={handleSubmit}
+                            disabled={isSaving}
+                            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center disabled:opacity-50"
+                        >
+                            <Save className="w-4 h-4 mr-2" />
+                            {isSaving ? 'Saving...' : 'Save Changes'}
+                        </Button>
+                    </div>
                 </div>
 
                 {/* Stats Cards */}
@@ -213,17 +422,47 @@ export default function Permissions({ role, rolePermissions, groupedPermissions 
                     <div className="bg-white rounded-lg p-4 shadow-sm border border-gray-200">
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="text-sm text-gray-600">Modules</p>
+                                <p className="text-sm text-gray-600">Users with Role</p>
                                 <p className="text-2xl font-bold text-purple-600">
-                                    {Object.keys(groupedPermissions).length}
+                                    {users?.filter(u => u.roles?.includes(role.name)).length || 0}
                                 </p>
                             </div>
                             <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-                                <Globe className="w-5 h-5 text-purple-600" />
+                                <Users className="w-5 h-5 text-purple-600" />
                             </div>
                         </div>
                     </div>
                 </div>
+
+                {/* Users with this role (mini list) */}
+                {users && users.filter(u => u.roles?.includes(role.name)).length > 0 && (
+                    <div className="bg-white rounded-xl shadow-md p-4 mb-6">
+                        <h3 className="text-sm font-semibold text-gray-700 mb-3 flex items-center">
+                            <Users className="w-4 h-4 mr-2 text-purple-500" />
+                            Users with this role
+                        </h3>
+                        <div className="flex flex-wrap gap-2">
+                            {users
+                                .filter(u => u.roles?.includes(role.name))
+                                .slice(0, 5)
+                                .map(user => (
+                                    <Badge key={user.id} variant="secondary" className="px-3 py-1">
+                                        <Avatar className="h-4 w-4 mr-1">
+                                            <AvatarFallback className="text-[8px]">
+                                                {getUserInitials(user.name)}
+                                            </AvatarFallback>
+                                        </Avatar>
+                                        {user.name}
+                                    </Badge>
+                                ))}
+                            {users.filter(u => u.roles?.includes(role.name)).length > 5 && (
+                                <Badge variant="outline" className="px-3 py-1">
+                                    +{users.filter(u => u.roles?.includes(role.name)).length - 5} more
+                                </Badge>
+                            )}
+                        </div>
+                    </div>
+                )}
 
                 {/* Search and Actions */}
                 <div className="bg-white rounded-xl shadow-md p-4 mb-6">
@@ -423,7 +662,6 @@ export default function Permissions({ role, rolePermissions, groupedPermissions 
                         </Button>
                         <Button
                             onClick={() => {
-                                // Select view permissions for all modules
                                 const viewPermissions = Object.values(groupedPermissions)
                                     .flat()
                                     .filter(p => p.name.startsWith('view '))
@@ -438,7 +676,6 @@ export default function Permissions({ role, rolePermissions, groupedPermissions 
                         </Button>
                         <Button
                             onClick={() => {
-                                // Select all CRUD permissions
                                 const crudPermissions = Object.values(groupedPermissions)
                                     .flat()
                                     .filter(p => {
